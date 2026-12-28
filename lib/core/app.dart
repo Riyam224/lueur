@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -9,11 +10,22 @@ import 'package:lueur/core/routing/router_generation_config.dart';
 import 'package:lueur/core/styling/app_assets.dart';
 import 'package:lueur/core/styling/app_colors.dart';
 import 'package:lueur/core/styling/app_theme.dart';
+import 'package:lueur/core/styling/system_ui_style.dart';
 import 'package:lueur/features/language/presentation/cubit/language_cubit.dart';
 import 'package:lueur/features/theme/domain/entities/app_theme_mode.dart';
 import 'package:lueur/features/theme/presentation/cubit/theme_cubit.dart';
 import 'package:lueur/l10n/app_localizations.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+
+/// Gives every screen the edge-to-edge system bar style (transparent bars,
+/// icons that contrast with [brightness]). Screens with an AppBar still
+/// override it locally with a matching style.
+Widget _withSystemUi(Widget? child, Brightness brightness) {
+  return AnnotatedRegion<SystemUiOverlayStyle>(
+    value: systemUiStyleFor(brightness),
+    child: child ?? const SizedBox.shrink(),
+  );
+}
 
 class Lueur extends StatelessWidget {
   const Lueur({required this.initializer, super.key});
@@ -93,6 +105,7 @@ class _AppLoadingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      builder: (context, child) => _withSystemUi(child, Brightness.light),
       home: Scaffold(
         backgroundColor: AppColors.lightBackground,
         body: Center(
@@ -126,6 +139,7 @@ class _AppStartupErrorScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      builder: (context, child) => _withSystemUi(child, Brightness.light),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Builder(
@@ -193,6 +207,10 @@ class _LueurApp extends StatelessWidget {
                 builder: (context, locale) {
                   return MaterialApp.router(
                     debugShowCheckedModeBanner: false,
+                    builder: (context, child) => _withSystemUi(
+                      child,
+                      Theme.of(context).brightness,
+                    ),
                     onGenerateTitle: (context) =>
                         AppLocalizations.of(context)!.appName,
                     theme: AppTheme.light,
