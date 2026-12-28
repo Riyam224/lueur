@@ -89,6 +89,7 @@ class _HomeScreenBody extends StatelessWidget {
           return SafeArea(
             bottom: false,
             child: CustomScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
