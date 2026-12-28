@@ -134,3 +134,6 @@ specs/
 *.sqlite
 *.db
 *.apks
+
+# FVM Version Cache
+.fvm/
