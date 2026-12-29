@@ -29,7 +29,7 @@ class ChatInputBar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 28.h),
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
       decoration: BoxDecoration(
         color: extra.cardBackgroundColor,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
@@ -42,78 +42,85 @@ class ChatInputBar extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: TextField(
-              controller: controller,
-              maxLines: 4,
-              minLines: 1,
-              maxLength: AppLimits.chatMessageMaxLength,
-              // The counter only matters close to the limit; showing it
-              // all the time would clutter a casual chat bar.
-              buildCounter: (
-                context, {
-                required currentLength,
-                required isFocused,
-                required maxLength,
-              }) =>
-                  currentLength >= _counterThreshold
-                      ? Text('$currentLength/$maxLength')
-                      : null,
-              textInputAction: TextInputAction.newline,
-              style: ThemeTextStyles.bodyMedium(context).copyWith(
-                color: extra.primaryTextColor,
-              ),
-              decoration: InputDecoration(
-                hintText: AppLocalizations.of(context)!.chatInputHint,
-                hintStyle: ThemeTextStyles.bodySmall(context).copyWith(
-                  color: extra.secondaryTextColor,
+      // Edge-to-edge (Android 15+ / targetSdk 36): the bar draws behind the
+      // gesture/3-button nav area, so keep the field above it. SafeArea is
+      // keyboard-aware (its bottom inset is 0 while the keyboard is open).
+      child: SafeArea(
+        top: false,
+        minimum: EdgeInsets.only(bottom: 16.h),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: controller,
+                maxLines: 4,
+                minLines: 1,
+                maxLength: AppLimits.chatMessageMaxLength,
+                // The counter only matters close to the limit; showing it
+                // all the time would clutter a casual chat bar.
+                buildCounter: (
+                  context, {
+                  required currentLength,
+                  required isFocused,
+                  required maxLength,
+                }) =>
+                    currentLength >= _counterThreshold
+                        ? Text('$currentLength/$maxLength')
+                        : null,
+                textInputAction: TextInputAction.newline,
+                style: ThemeTextStyles.bodyMedium(context).copyWith(
+                  color: extra.primaryTextColor,
                 ),
-                filled: true,
-                fillColor: Theme.of(context).scaffoldBackgroundColor,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(20.r),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: AppSpacing.horizontalPaddingMd,
-                  vertical: AppSpacing.verticalPaddingSm,
+                decoration: InputDecoration(
+                  hintText: AppLocalizations.of(context)!.chatInputHint,
+                  hintStyle: ThemeTextStyles.bodySmall(context).copyWith(
+                    color: extra.secondaryTextColor,
+                  ),
+                  filled: true,
+                  fillColor: Theme.of(context).scaffoldBackgroundColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(20.r),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: AppSpacing.horizontalPaddingMd,
+                    vertical: AppSpacing.verticalPaddingSm,
+                  ),
                 ),
               ),
             ),
-          ),
-          SizedBox(width: 10.w),
-          BouncyTap(
-            onTap: isLoading ? null : onSend,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 46.w,
-              height: 46.h,
-              decoration: BoxDecoration(
-                color: isLoading
-                    ? AppColors.primaryButtonFill.withValues(alpha: 0.4)
-                    : AppColors.primaryButtonFill,
-                shape: BoxShape.circle,
-                boxShadow: isLoading
-                    ? []
-                    : [
-                        BoxShadow(
-                          color: cs.primary.withValues(alpha: 0.4),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-              ),
-              child: Icon(
-                Icons.send_rounded,
-                color: AppColors.whiteTextColor,
-                size: 20.sp,
+            SizedBox(width: 10.w),
+            BouncyTap(
+              onTap: isLoading ? null : onSend,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 46.w,
+                height: 46.h,
+                decoration: BoxDecoration(
+                  color: isLoading
+                      ? AppColors.primaryButtonFill.withValues(alpha: 0.4)
+                      : AppColors.primaryButtonFill,
+                  shape: BoxShape.circle,
+                  boxShadow: isLoading
+                      ? []
+                      : [
+                          BoxShadow(
+                            color: cs.primary.withValues(alpha: 0.4),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                ),
+                child: Icon(
+                  Icons.send_rounded,
+                  color: AppColors.whiteTextColor,
+                  size: 20.sp,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

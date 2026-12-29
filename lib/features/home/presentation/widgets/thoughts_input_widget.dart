@@ -34,6 +34,7 @@ class ThoughtsInputWidget extends StatelessWidget {
           controller: controller,
           maxLines: _maxThoughtsLines,
           maxLength: _maxThoughtsLength,
+          scrollPadding: EdgeInsets.fromLTRB(20, 20, 20, 160.h),
           style: ThemeTextStyles.bodyMedium(context),
           decoration: InputDecoration(
             filled: true,

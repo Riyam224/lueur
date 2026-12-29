@@ -1,0 +1,104 @@
+name: Android — Build AAB (manual)
+
+# Builds a signed release App Bundle (.aab) for Google Play.
+# Manual only: it never runs on push, and it does not send anything to testers.
+on:
+  workflow_dispatch:
+    inputs:
+      build_name:
+        description: "Version name, e.g. 1.0.10 (empty = use pubspec.yaml)"
+        required: false
+        default: ""
+      build_number:
+        description: "Version code, must be higher than any code on Google Play (empty = use pubspec.yaml)"
+        required: false
+        default: ""
+
+jobs:
+  build-aab:
+    name: Build release AAB
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.0"
+          channel: stable
+          cache: true
+
+      - name: Decode google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          printf '%s' "$GOOGLE_SERVICES_JSON" \
+            | base64 --decode \
+            > android/app/google-services.json
+
+      - name: Decode firebase_options.dart
+        env:
+          FIREBASE_OPTIONS_DART: ${{ secrets.FIREBASE_OPTIONS_DART }}
+        run: |
+          printf '%s' "$FIREBASE_OPTIONS_DART" \
+            | base64 --decode \
+            > lib/firebase_options.dart
+
+      - name: Decode keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" \
+            | base64 --decode \
+            > android/lueur-release.jks
+
+      - name: Create key.properties
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          echo "storePassword=$STORE_PASSWORD" > android/key.properties
+          echo "keyPassword=$KEY_PASSWORD" >> android/key.properties
+          echo "keyAlias=$KEY_ALIAS" >> android/key.properties
+          echo "storeFile=../lueur-release.jks" >> android/key.properties
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build AAB (release)
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          BUILD_NAME: ${{ inputs.build_name }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          ARGS=""
+          if [ -n "$BUILD_NAME" ]; then ARGS="$ARGS --build-name=$BUILD_NAME"; fi
+          if [ -n "$BUILD_NUMBER" ]; then ARGS="$ARGS --build-number=$BUILD_NUMBER"; fi
+          flutter build appbundle --release $ARGS \
+            --dart-define=SENTRY_DSN="$SENTRY_DSN" \
+            --dart-define=APP_ENV=production
+
+      - name: Verify AAB exists
+        run: |
+          test -s build/app/outputs/bundle/release/app-release.aab
+          ls -lh build/app/outputs/bundle/release/app-release.aab
+
+      # The repo is public, so anyone signed in to GitHub can download run
+      # artifacts. Keep the retention short and delete the artifact after
+      # downloading it.
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lueur-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 1
+          if-no-files-found: error

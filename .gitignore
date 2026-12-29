@@ -134,3 +134,9 @@ specs/
 *.sqlite
 *.db
 *.apks
+
+# FVM Version Cache
+.fvm/
+# Build artifacts
+*.apk
+*.aab

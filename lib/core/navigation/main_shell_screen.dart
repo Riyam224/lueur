@@ -21,6 +21,9 @@ class MainShellScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final backgroundColor = Theme.of(context).scaffoldBackgroundColor;
+    // While the keyboard is open the floating nav and its fade overlay only
+    // eat the little visible height left above the keyboard, so hide them.
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
       extendBody: true,
@@ -29,32 +32,35 @@ class MainShellScreen extends StatelessWidget {
           navigationShell,
           // Fades scrollable content behind the floating nav (extendBody) so
           // it doesn't poke out with a hard edge behind the pill.
-          IgnorePointer(
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                height: 140.h,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      backgroundColor.withValues(alpha: 0),
-                      backgroundColor.withValues(alpha: 0.9),
-                      backgroundColor,
-                    ],
-                    stops: const [0.0, 0.65, 1.0],
+          if (!keyboardOpen)
+            IgnorePointer(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Container(
+                  height: 140.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        backgroundColor.withValues(alpha: 0),
+                        backgroundColor.withValues(alpha: 0.9),
+                        backgroundColor,
+                      ],
+                      stops: const [0.0, 0.65, 1.0],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
         ],
       ),
-      bottomNavigationBar: AppBottomNavBar(
-        currentIndex: navigationShell.currentIndex,
-        onTap: _onTap,
-      ),
+      bottomNavigationBar: keyboardOpen
+          ? null
+          : AppBottomNavBar(
+              currentIndex: navigationShell.currentIndex,
+              onTap: _onTap,
+            ),
     );
   }
 }
