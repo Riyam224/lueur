@@ -137,3 +137,6 @@ specs/
 
 # FVM Version Cache
 .fvm/
+# Build artifacts
+*.apk
+*.aab
